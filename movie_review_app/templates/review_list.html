@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Reviews</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans leading-normal tracking-normal">
+    <nav class="bg-white shadow mb-6">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <a href="/" class="text-xl font-bold text-gray-800">Movie Review System</a>
+            <div class="flex items-center space-x-4">
+                <a href="/" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md font-medium">Movies</a>
+                <a href="/reviews/" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md font-medium">All Reviews</a>
+                <a href="/movies/new/" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-full transition-colors duration-300">New Movie</a>
+            </div>
+        </div>
+    </nav>
+    <div class="container mx-auto p-4">
+        <h1 class="text-3xl font-bold mb-6">All Reviews</h1>
+
+        <div class="flex flex-wrap items-center gap-4 mb-6">
+            <label for="movieFilter" class="self-center">Filter by Movie:</label>
+            <select id="movieFilter" class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Movies</option>
+                </select>
+
+            <label for="ratingFilter" class="self-center">Filter by Rating:</label>
+            <select id="ratingFilter" class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Ratings</option>
+                <option value="1">1 Star</option>
+                <option value="2">2 Stars</option>
+                <option value="3">3 Stars</option>
+                <option value="4">4 Stars</option>
+                <option value="5">5 Stars</option>
+            </select>
+
+            <label for="sortOrder" class="self-center">Sort by:</label>
+            <select id="sortOrder" class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="-created_at">Date (Newest)</option>
+                <option value="created_at">Date (Oldest)</option>
+                <option value="-rating">Rating (Highest)</option>
+                <option value="rating">Rating (Lowest)</option>
+            </select>
+        </div>
+
+        <div id="review-list">
+            </div>
+    </div>
+
+    <script>
+        const movieFilter = document.getElementById('movieFilter');
+        const ratingFilter = document.getElementById('ratingFilter');
+        const sortOrder = document.getElementById('sortOrder');
+        const reviewListContainer = document.getElementById('review-list');
+
+        const movieTitleCache = {};
+
+        const fetchReviews = async () => {
+            const selectedMovie = movieFilter.value;
+            const selectedRating = ratingFilter.value;
+            const selectedSort = sortOrder.value;
+            let url = `/api/reviews/?`;
+            if (selectedMovie) {
+                url += `movie=${selectedMovie}&`;
+            }
+            if (selectedRating) {
+                url += `rating=${selectedRating}&`;
+            }
+            if (selectedSort) {
+                url += `ordering=${selectedSort}`;
+            }
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                reviewListContainer.innerHTML = '';
+                if (data.results.length === 0) {
+                    reviewListContainer.innerHTML = '<p class="text-gray-500">No reviews match your criteria.</p>';
+                    return;
+                }
+
+                for (const review of data.results) {
+                    let movieTitle = 'Unknown Movie';
+                    if (movieTitleCache[review.movie]) {
+                        movieTitle = movieTitleCache[review.movie];
+                    } else {
+                        try {
+                            const movieResponse = await fetch(`/api/movies/${review.movie}/`);
+                            if (movieResponse.ok) {
+                                const movieData = await movieResponse.json();
+                                movieTitle = movieData.title;
+                                movieTitleCache[review.movie] = movieTitle;
+                            }
+                        } catch (e) {
+                            console.error(`Failed to fetch movie title for ID ${review.movie}:`, e);
+                        }
+                    }
+
+                    const reviewCard = document.createElement('div');
+                    reviewCard.className = 'bg-white p-4 rounded-lg shadow-md mb-4';
+                    reviewCard.innerHTML = `
+                        <div class="flex items-center mb-2">
+                            <span class="text-yellow-500 text-xl">&#9733;</span>
+                            <span class="text-xl font-bold ml-1">${review.rating}/5</span>
+                        </div>
+                        <p class="text-gray-800 mb-2">${review.comment}</p>
+                        <p class="text-gray-600 text-sm">By: ${review.reviewer.username} on ${new Date(review.created_at).toLocaleDateString()}</p>
+                        <a href="/movies/${review.movie}/" class="text-blue-500 hover:underline mt-1 block">For movie: ${movieTitle}</a>
+                    `;
+                    reviewListContainer.appendChild(reviewCard);
+                }
+            } catch (error) {
+                console.error('Error fetching reviews:', error);
+                reviewListContainer.innerHTML = '<p class="text-red-500">Failed to load reviews.</p>';
+            }
+        };
+
+        const fetchMoviesForFilter = async () => {
+            try {
+                const response = await fetch('/api/movies/');
+                const data = await response.json();
+                data.results.forEach(movie => {
+                    const option = document.createElement('option');
+                    option.value = movie.id;
+                    option.textContent = movie.title;
+                    movieFilter.appendChild(option);
+                    movieTitleCache[movie.id] = movie.title;
+                });
+            } catch (error) {
+                console.error('Error fetching movies for filter:', error);
+            }
+        };
+
+        movieFilter.addEventListener('change', fetchReviews);
+        ratingFilter.addEventListener('change', fetchReviews);
+        sortOrder.addEventListener('change', fetchReviews);
+
+        fetchMoviesForFilter().then(() => {
+            fetchReviews();
+        });
+    </script>
+</body>
+</html>

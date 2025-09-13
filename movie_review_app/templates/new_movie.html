@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add New Movie</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans leading-normal tracking-normal">
+    <nav class="bg-white shadow mb-6">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <a href="/" class="text-xl font-bold text-gray-800">Movie Review System</a>
+            <div class="flex items-center space-x-4">
+                <a href="/" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md font-medium">Movies</a>
+                <a href="/reviews/" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md font-medium">All Reviews</a>
+                <a href="/movies/new/" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-full transition-colors duration-300">New Movie</a>
+            </div>
+        </div>
+    </nav>
+    <div class="container mx-auto p-4 max-w-lg">
+        <h1 class="text-3xl font-bold mb-6 text-gray-800">Add a New Movie</h1>
+        <form id="new-movie-form" class="bg-white p-6 rounded-lg shadow-lg">
+            <div class="mb-4">
+                <label for="title" class="block text-gray-700 font-bold mb-2">Title</label>
+                <input type="text" id="title" name="title" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            </div>
+            <div class="mb-4">
+                <label for="director" class="block text-gray-700 font-bold mb-2">Director</label>
+                <input type="text" id="director" name="director" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            </div>
+            <div class="mb-4">
+                <label for="actors" class="block text-gray-700 font-bold mb-2">Actors</label>
+                <input type="text" id="actors" name="actors" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                <p class="text-gray-500 text-sm mt-1">Separate names with commas (e.g., Tom Hanks, Meryl Streep).</p>
+            </div>
+            <div class="flex items-center justify-between">
+                <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    Add Movie
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const form = document.getElementById('new-movie-form');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const title = document.getElementById('title').value;
+            const director = document.getElementById('director').value;
+            const actors = document.getElementById('actors').value;
+
+            const movieData = {
+                title: title,
+                director: director,
+                actors: actors,
+            };
+
+            try {
+                const response = await fetch('/api/movies/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        // Add CSRF token for production use
+                        // 'X-CSRFToken': 'your_csrf_token_here',
+                    },
+                    body: JSON.stringify(movieData),
+                });
+
+                if (response.ok) {
+                    alert('Movie added successfully!');
+                    window.location.href = '/'; // Redirect to movie list
+                } else {
+                    const errorData = await response.json();
+                    alert(`Failed to add movie: ${JSON.stringify(errorData)}`);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            }
+        });
+    </script>
+</body>
+</html>
